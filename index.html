@@ -78,6 +78,7 @@ main{padding:6px 16px 10px;max-width:760px;margin:0 auto}
 .crow button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:var(--cream);font-size:16px;cursor:pointer}
 .crow .del{color:var(--red);width:auto;padding:0 8px;font-size:13px}
 .field{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--cream);font-size:14.5px;margin-bottom:9px;outline:none;font-family:inherit}
+.delivery-note{background:rgba(240,168,50,.14);border:1px solid var(--gold);color:var(--gold2);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:800;line-height:1.7;margin-bottom:10px}
 .seg{display:flex;gap:8px;margin-bottom:10px}
 .seg button{flex:1;padding:10px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--cream);font-size:14.5px;cursor:pointer}
 .seg button.sel{background:var(--gold);color:#2a1712;font-weight:700}
@@ -97,7 +98,7 @@ main{padding:6px 16px 10px;max-width:760px;margin:0 auto}
     </div>
   </div>
   <div class="badges">
-    <span class="badge">🛵 <b>يوجد توصيل</b></span>
+    <span class="badge">🛵 <b>يوجد توصيل — الرسوم حسب الموقع</b></span>
     <span class="badge">🔥 شوي فراخ وكفتة ومناسبات بميعاد مسبق</span>
   </div>
 </header>
@@ -117,7 +118,7 @@ main{padding:6px 16px 10px;max-width:760px;margin:0 auto}
   <section class="info-sec">
     <h3>عن المطعم</h3>
     <div>📍 العنوان: الزرقا - دقهلة، الشارع العمومي بجوار قهوة عمر حراز</div>
-    <div>🛵 يوجد خدمة توصيل</div>
+    <div>🛵 يوجد خدمة توصيل — رسوم التوصيل تُحدد حسب الموقع عند تأكيد الطلب</div>
     <div>🔥 المطعم على استعداد كامل لشوي الفراخ والكفتة وتجهيزات المنازل والمناسبات بميعاد مسبق</div>
     <div>📞 للحجز والاستفسار: <a href="tel:+201280341984">01280341984</a></div>
     <div>💬 واتساب: <a href="https://wa.me/201014626946" target="_blank" rel="noopener">01014626946</a></div>
@@ -141,7 +142,11 @@ main{padding:6px 16px 10px;max-width:760px;margin:0 auto}
       <button data-t="استلام من المطعم">🏪 استلام من المطعم</button>
     </div>
     <input class="field" id="cname" placeholder="الاسم (اختياري)">
-    <input class="field" id="caddr" placeholder="العنوان (للتوصيل)">
+    <div id="addressField">
+      <label class="fl" for="caddr">📍 موقع العميل / تفاصيل العنوان بالتفصيل أو رابط الموقع</label>
+      <textarea class="field" id="caddr" rows="2" placeholder="اكتب المنطقة، الشارع، رقم البيت أو علامة مميزة، أو الصق رابط موقعك من خرائط جوجل هنا..."></textarea>
+    </div>
+    <div class="delivery-note" id="deliveryFeeNote">🛵 في حالة التوصيل تُضاف رسوم التوصيل حسب الموقع وتُحدد عند تأكيد الطلب</div>
     <input class="field" id="cnotes" placeholder="ملاحظات على الطلب (اختياري)">
     <button class="sendwa" id="sendWa">إرسال الطلب واتساب</button>
     <button class="closeb" id="closeCart">إغلاق</button>
@@ -333,18 +338,21 @@ document.getElementById('openCart').onclick=()=>{renderCart();drawer.classList.a
 document.getElementById('closeCart').onclick=()=>drawer.classList.remove('open');
 document.getElementById('scrim').onclick=()=>drawer.classList.remove('open');
 let otype='توصيل';
-document.querySelectorAll('#orderType button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#orderType button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');otype=b.dataset.t});
+function syncDeliveryUI(){const d=otype==='توصيل';document.getElementById('addressField').style.display=d?'block':'none';document.getElementById('deliveryFeeNote').style.display=d?'block':'none'}
+document.querySelectorAll('#orderType button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#orderType button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');otype=b.dataset.t;syncDeliveryUI()});syncDeliveryUI();
 document.getElementById('sendWa').onclick=()=>{
  const keys=Object.keys(cart);
  if(!keys.length){alert('السلة فاضية — ضيف أصناف من المنيو الأول.');return}
+ const nm=document.getElementById('cname').value.trim(),ad=document.getElementById('caddr').value.trim(),nt=document.getElementById('cnotes').value.trim();
+ if(otype==='توصيل'&&!ad){alert('يرجى كتابة أو إرسال موقعك بالتفصيل لتوصيل الطلب.');document.getElementById('caddr').focus();return}
  let msg='طلب جديد من منيو مشويات الجعيدي 🔥\n\n';
  let total=0,allPriced=true;
  keys.forEach(k=>{const p=priceOf(k);if(p){total+=p*cart[k];msg+='• '+k+' × '+cart[k]+' = '+(p*cart[k])+' جنيه\n'}else{allPriced=false;msg+='• '+k+' × '+cart[k]+'\n'}});
  if(allPriced&&total)msg+='\nالإجمالي: '+total+' جنيه';
  msg+='\nنوع الطلب: '+otype;
- const nm=document.getElementById('cname').value.trim(),ad=document.getElementById('caddr').value.trim(),nt=document.getElementById('cnotes').value.trim();
+ if(otype==='توصيل')msg+='\n🛵 رسوم التوصيل: تُضاف حسب الموقع وتُحدد عند تأكيد الطلب';
  if(nm)msg+='\nالاسم: '+nm;
- if(ad)msg+='\nالعنوان: '+ad;
+ if(otype==='توصيل')msg+='\n📍 موقع العميل / العنوان: '+ad;
  if(nt)msg+='\nملاحظات: '+nt;
  msg+=allPriced?'\n\nبرجاء تأكيد موعد التجهيز. شكرًا 🙏':'\n\nبرجاء تأكيد السعر وموعد التجهيز. شكرًا 🙏';
  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank');
