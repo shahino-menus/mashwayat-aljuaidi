@@ -1,0 +1,19 @@
+{
+ "name": "مشويات الجعيدي",
+ "short_name": "الجعيدي",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": ".",
+ "scope": ".",
+ "display": "standalone",
+ "background_color": "#241310",
+ "theme_color": "#2a1712",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}
