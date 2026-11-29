@@ -231,18 +231,22 @@ let MENU=loadMenu();
 let IMAGES={};try{IMAGES=JSON.parse(localStorage.getItem('juaidi_images_v1')||'{}')}catch(e){IMAGES={}}
 function saveImages(){try{localStorage.setItem('juaidi_images_v1',JSON.stringify(IMAGES))}catch(e){}}
 const FIREBASE_CONFIG={apiKey:"AIzaSyAVAislyGdJLn1jeRHjZ6UZAoQdIj0-VfU",authDomain:"amu-shrimbo.firebaseapp.com",projectId:"amu-shrimbo",storageBucket:"amu-shrimbo.firebasestorage.app",messagingSenderId:"751293590743",appId:"1:751293590743:web:f8e528885fbb3108451492"};
-const PUB_TOKEN="85c5049033cc31fe00b95f1b6f20f71a";
+const MENU_ID='al-juaidi';
+let pubProof='';
+async function derivePubProof(pin){const enc=new TextEncoder();const key=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('shahino-menu-v2:'+MENU_ID),iterations:210000,hash:'SHA-256'},key,256);return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function verifyPin(pin){pin=String(pin||'').trim();if(pin.length<8)return false;try{pubProof=await derivePubProof(pin);if(!db||!auth||!await ensureAnon()){pubProof='';return false}await db.collection('publishProofs').doc(MENU_ID).set({pub:pubProof,uid:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});return true}catch(e){pubProof='';return false}}
 let db=null,auth=null,panelUnlocked=false,knownImgNames=new Set(Object.keys(IMAGES));
 try{if(window.firebase){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth()}}catch(e){}
 async function ensureAnon(){if(!auth)return false;if(auth.currentUser)return true;try{await auth.signInAnonymously();return true}catch(e){return false}}
 async function publishOnline(silent){
-  if(!db||!panelUnlocked)return false;
+  if(!db||!panelUnlocked||!pubProof)return false;
   try{
     if(!await ensureAnon())throw new Error('auth');
-    await db.collection('menus').doc('al-juaidi').set({json:JSON.stringify(MENU),pub:PUB_TOKEN,updatedAt:Date.now()});
+    const now=firebase.firestore.FieldValue.serverTimestamp();
     const batch=db.batch();
-    Object.keys(IMAGES).forEach(n=>{batch.set(db.collection('juaidiImages').doc(encodeURIComponent(n)),{name:n,img:IMAGES[n],pub:PUB_TOKEN,updatedAt:Date.now()});knownImgNames.add(n)});
-    knownImgNames.forEach(n=>{if(!IMAGES[n])batch.delete(db.collection('juaidiImages').doc(encodeURIComponent(n)))});
+    batch.set(db.collection('publishProofs').doc(MENU_ID),{pub:pubProof,uid:auth.currentUser.uid,updatedAt:now});
+    batch.set(db.collection('menus').doc(MENU_ID),{json:JSON.stringify(MENU),updatedAt:now});
+    Object.keys(IMAGES).forEach(n=>{batch.set(db.collection('juaidiImages').doc(encodeURIComponent(n)),{name:n,img:IMAGES[n],updatedAt:now});knownImgNames.add(n)});knownImgNames.forEach(n=>{if(!IMAGES[n])batch.set(db.collection('juaidiImages').doc(encodeURIComponent(n)),{name:n,img:'',deleted:true,updatedAt:now})});
     await batch.commit();
     try{localStorage.removeItem('juaidi_pending_publish')}catch(e){}
     if(!silent)alert('تم النشر أونلاين — ظاهر للعملاء الآن');
@@ -358,7 +362,7 @@ document.getElementById('sendWa').onclick=()=>{
  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank');
 };
 function priceOf(k){for(const c of MENU)for(const it of c.items){if(keyOf(it,null)===k)return it.p||null;if(it.sizes&&it.sizes.some(s=>keyOf(it,s)===k))return it.p||null}return null}
-const ADMIN_PIN='1357';
+
 let editIdx=-1,adminImgData='';
 function setAdminImg(v){adminImgData=v||'';const pv=document.getElementById('fImgPreview');if(adminImgData){pv.src=adminImgData;pv.style.display='block';document.getElementById('fImgClear').style.display='inline-block'}else{pv.removeAttribute('src');pv.style.display='none';document.getElementById('fImgClear').style.display='none'}}
 document.getElementById('fImgClear').onclick=()=>{document.getElementById('fImgFile').value='';setAdminImg('')};
@@ -400,8 +404,8 @@ document.getElementById('adminSave').onclick=()=>{
 document.getElementById('openAdmin').onclick=()=>{document.getElementById('adminPin').value='';document.getElementById('pinDrawer').classList.add('open')};
 document.getElementById('pinClose').onclick=()=>document.getElementById('pinDrawer').classList.remove('open');
 document.getElementById('pinScrim').onclick=()=>document.getElementById('pinDrawer').classList.remove('open');
-document.getElementById('pinGo').onclick=()=>{
- if(document.getElementById('adminPin').value!==ADMIN_PIN){alert('رمز الدخول غير صحيح');return}
+document.getElementById('pinGo').onclick=async()=>{
+ if(!await verifyPin(document.getElementById('adminPin').value)){alert('رمز الدخول غير صحيح');return}
  panelUnlocked=true;
  document.getElementById('pinDrawer').classList.remove('open');
  clearAdminForm();renderAdmin();document.getElementById('adminDrawer').classList.add('open');
