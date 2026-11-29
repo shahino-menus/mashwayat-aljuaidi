@@ -86,6 +86,7 @@ main{padding:6px 16px 10px;max-width:760px;margin:0 auto}
 .closeb{width:100%;background:none;border:none;color:var(--muted);padding:10px;font-size:14px;cursor:pointer}
 .cartempty{text-align:center;color:var(--muted);padding:18px 0}
 .toast{position:fixed;bottom:130px;right:50%;transform:translateX(50%);background:var(--gold);color:#2a1712;padding:9px 20px;border-radius:999px;font-size:14px;font-weight:700;z-index:50;display:none}
+.offers-sec{margin:12px 0}.offers-grid{display:grid;gap:12px}.offer-card{display:grid;grid-template-columns:132px 1fr;gap:12px;background:#fff;border:1px solid #ead9bd;border-radius:18px;padding:10px;align-items:center;box-shadow:0 8px 22px rgba(90,50,0,.08)}.offer-img{width:132px;height:190px;object-fit:cover;border-radius:14px;background:#fff3d6}.offer-card h3{margin:0 0 6px;font-size:20px}.offer-card p{margin:0 0 8px;line-height:1.7;color:var(--muted)}.offer-price{font-weight:900;font-size:18px}.offer-actions{margin-top:10px}.offer-admin{border:1px solid #ead9bd;border-radius:16px;padding:12px;margin-bottom:14px;background:#fffaf0}.offer-admin h4{margin:0 0 10px}.offer-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid #ead9bd;border-radius:12px;padding:8px;margin-top:8px}.offer-thumb{width:54px;height:54px;object-fit:cover;border-radius:10px}@media(max-width:560px){.offer-card{grid-template-columns:112px 1fr}.offer-img{width:112px;height:164px}}
 </style>
 </head>
 <body>
@@ -113,6 +114,7 @@ main{padding:6px 16px 10px;max-width:760px;margin:0 auto}
   <div class="chips" id="chips"></div>
 </div>
 <main>
+  <section class="offers-sec" id="offersSec" style="display:none"><div class="cathead"><h2>🔥 العروض</h2><div class="rule"></div></div><div class="offers-grid" id="offersGrid"></div></section>
   <div id="menu"></div>
   <div class="empty" id="empty">لا توجد نتائج مطابقة لبحثك.</div>
   <section class="info-sec">
@@ -165,6 +167,25 @@ main{padding:6px 16px 10px;max-width:760px;margin:0 auto}
   <div class="scrim" id="adminScrim"></div>
   <div class="panel">
     <h3>لوحة تحكم المنيو</h3>
+    <div class="offer-admin">
+      <h4>العروض</h4>
+      <label class="fl">عنوان العرض</label>
+      <input class="field" id="offerTitle" placeholder="مثال: عرض العيلة">
+      <label class="fl">تفاصيل العرض (اختياري)</label>
+      <input class="field" id="offerDesc" placeholder="مكونات العرض">
+      <label class="fl">سعر العرض بالجنيه (اختياري)</label>
+      <input class="field" id="offerPrice" type="number" min="0" placeholder="مثال: 199">
+      <label class="fl">صورة العرض</label>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <label for="offerImgFile" style="border:1.5px solid var(--gold);border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;font-size:14px">إرفاق صورة العرض</label>
+        <input id="offerImgFile" type="file" accept="image/*" style="display:none">
+        <img id="offerImgPreview" alt="معاينة صورة العرض" style="display:none;width:64px;height:64px;object-fit:cover;border-radius:12px">
+        <button type="button" class="closeb" id="offerImgClear" style="display:none">حذف الصورة</button>
+      </div>
+      <button class="sendwa" id="offerSave">إضافة عرض</button>
+      <button class="closeb" id="offerNew">عرض جديد</button>
+      <div id="offerList"></div>
+    </div>
     <label class="fl">القسم</label>
     <select class="field" id="adminCat"></select>
     <div id="adminList"></div>
@@ -228,6 +249,15 @@ function cloneMenu(m){return JSON.parse(JSON.stringify(m))}
 function validMenu(m){return Array.isArray(m)&&m.length&&m.every(c=>c&&c.cat&&Array.isArray(c.items)&&c.items.every(it=>it&&typeof it.n==='string'))}
 function loadMenu(){try{const s=JSON.parse(localStorage.getItem(MENU_KEY)||'null');if(validMenu(s))return s}catch(e){}return cloneMenu(DEFAULT_MENU)}
 let MENU=loadMenu();
+const OFFERS_KEY='juaidi_offers_v1';const DEFAULT_OFFERS=[];
+function validOffers(a){return Array.isArray(a)&&a.every(o=>o&&o.id&&o.title)}
+function loadOffers(){try{const s=JSON.parse(localStorage.getItem(OFFERS_KEY)||'null');if(validOffers(s))return s}catch(e){}return []}
+let OFFERS=loadOffers();
+function offerImgKey(id){return '__offer__:'+id}
+function offerImg(o){return (o.imgKey&&IMAGES[o.imgKey])||o.imgUrl||''}
+function offersForOnline(){return OFFERS.map(o=>({id:o.id,title:o.title,desc:o.desc||'',price:(o.price===''||o.price==null?null:Number(o.price)),imgKey:o.imgKey||'',imgUrl:o.imgUrl||''}))}
+function saveOffersLocal(){try{localStorage.setItem(OFFERS_KEY,JSON.stringify(OFFERS))}catch(e){}}
+function escOffer(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let IMAGES={};try{IMAGES=JSON.parse(localStorage.getItem('juaidi_images_v1')||'{}')}catch(e){IMAGES={}}
 function saveImages(){try{localStorage.setItem('juaidi_images_v1',JSON.stringify(IMAGES))}catch(e){}}
 const FIREBASE_CONFIG={apiKey:"AIzaSyAVAislyGdJLn1jeRHjZ6UZAoQdIj0-VfU",authDomain:"amu-shrimbo.firebaseapp.com",projectId:"amu-shrimbo",storageBucket:"amu-shrimbo.firebasestorage.app",messagingSenderId:"751293590743",appId:"1:751293590743:web:f8e528885fbb3108451492"};
@@ -245,7 +275,7 @@ async function publishOnline(silent){
     const now=firebase.firestore.FieldValue.serverTimestamp();
     const batch=db.batch();
     batch.set(db.collection('publishProofs').doc(MENU_ID),{pub:pubProof,uid:auth.currentUser.uid,updatedAt:now});
-    batch.set(db.collection('menus').doc(MENU_ID),{json:JSON.stringify(MENU),updatedAt:now});
+    batch.set(db.collection('menus').doc(MENU_ID),{json:JSON.stringify(MENU),offersJson:JSON.stringify(offersForOnline()),updatedAt:now});
     Object.keys(IMAGES).forEach(n=>{batch.set(db.collection('juaidiImages').doc(encodeURIComponent(n)),{name:n,img:IMAGES[n],updatedAt:now});knownImgNames.add(n)});knownImgNames.forEach(n=>{if(!IMAGES[n])batch.set(db.collection('juaidiImages').doc(encodeURIComponent(n)),{name:n,img:'',deleted:true,updatedAt:now})});
     await batch.commit();
     try{localStorage.removeItem('juaidi_pending_publish')}catch(e){}
@@ -260,15 +290,16 @@ async function loadOnline(){
     if(!snap.exists)return;
     const data=JSON.parse(snap.data().json||'null');
     if(!validMenu(data))return;
+    const off=JSON.parse(snap.data().offersJson||'null');if(validOffers(off))OFFERS=off;
     const imgs=await db.collection('juaidiImages').get();
     const map={};imgs.forEach(d=>{const v=d.data();if(v&&v.name&&v.img){map[v.name]=v.img;knownImgNames.add(v.name)}});
     MENU=data;IMAGES=map;
     try{localStorage.setItem(MENU_KEY,JSON.stringify(MENU))}catch(e){}
-    saveImages();renderChips();renderMenu();
+    saveImages();saveOffersLocal();renderChips();renderOffers();renderMenu();
     if(document.getElementById('adminDrawer').classList.contains('open'))renderAdmin();
   }catch(e){}
 }
-function saveMenu(){try{localStorage.setItem(MENU_KEY,JSON.stringify(MENU))}catch(e){}saveImages();renderChips();renderMenu();renderAdmin();try{localStorage.setItem('juaidi_pending_publish','1')}catch(e){}if(panelUnlocked)publishOnline(false)}
+function saveMenu(){try{localStorage.setItem(MENU_KEY,JSON.stringify(MENU))}catch(e){}saveImages();saveOffersLocal();renderChips();renderOffers();renderMenu();renderAdmin();try{localStorage.setItem('juaidi_pending_publish','1')}catch(e){}if(panelUnlocked)publishOnline(false)}
 let cart={};
 try{cart=JSON.parse(localStorage.getItem('juaidi-cart')||'{}')}catch(e){cart={}}
 const menuEl=document.getElementById('menu'),chipsEl=document.getElementById('chips');
@@ -286,6 +317,8 @@ function syncRows(){
   if(q)qc.querySelector('.n').textContent=q;
  });
 }
+function renderOffers(){const sec=document.getElementById('offersSec'),grid=document.getElementById('offersGrid');if(!sec||!grid)return;const list=OFFERS.filter(o=>o&&o.title);if(!list.length){sec.style.display='none';grid.innerHTML='';return}sec.style.display='block';grid.innerHTML=list.map(o=>{const img=offerImg(o);const price=(o.price===''||o.price==null)?'':'<div class="offer-price">'+Number(o.price)+' جنيه</div>';const btn=(o.price===''||o.price==null)?'':'<div class="offer-actions"><button class="add" data-offer-add="'+escOffer(o.id)+'">+ أضف العرض</button></div>';return '<article class="offer-card">'+(img?'<img class="offer-img" src="'+escOffer(img)+'" alt="'+escOffer(o.title)+'" loading="lazy" onerror="this.remove()">':'')+'<div><h3>'+escOffer(o.title)+'</h3>'+(o.desc?'<p>'+escOffer(o.desc)+'</p>':'')+price+btn+'</div></article>'}).join('');document.querySelectorAll('[data-offer-add]').forEach(b=>b.onclick=()=>addOffer(b.dataset.offerAdd))}
+function addOffer(id){const o=OFFERS.find(x=>x.id===id);if(!o||o.price==null)return;cart[o.title]=(cart[o.title]||0)+1;saveCart();toast();renderOffers()}
 function renderMenu(filter=''){
  menuEl.innerHTML='';let shown=0;
  MENU.forEach((c,ci)=>{
@@ -361,7 +394,7 @@ document.getElementById('sendWa').onclick=()=>{
  msg+=allPriced?'\n\nبرجاء تأكيد موعد التجهيز. شكرًا 🙏':'\n\nبرجاء تأكيد السعر وموعد التجهيز. شكرًا 🙏';
  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank');
 };
-function priceOf(k){for(const c of MENU)for(const it of c.items){if(keyOf(it,null)===k)return it.p||null;if(it.sizes&&it.sizes.some(s=>keyOf(it,s)===k))return it.p||null}return null}
+function priceOf(k){const o=OFFERS.find(x=>x.title===k);if(o)return o.price==null?null:Number(o.price);for(const c of MENU)for(const it of c.items){if(keyOf(it,null)===k)return it.p||null;if(it.sizes&&it.sizes.some(s=>keyOf(it,s)===k))return it.p||null}return null}
 
 let editIdx=-1,adminImgData='';
 function setAdminImg(v){adminImgData=v||'';const pv=document.getElementById('fImgPreview');if(adminImgData){pv.src=adminImgData;pv.style.display='block';document.getElementById('fImgClear').style.display='inline-block'}else{pv.removeAttribute('src');pv.style.display='none';document.getElementById('fImgClear').style.display='none'}}
@@ -374,7 +407,16 @@ document.getElementById('fImgFile').addEventListener('change',e=>{
  im.src=url;
 });
 function clearAdminForm(){editIdx=-1;document.getElementById('fName').value='';document.getElementById('fDesc').value='';document.getElementById('fPrice').value='';document.getElementById('fImgFile').value='';setAdminImg('');document.getElementById('adminSave').textContent='حفظ الصنف'}
+let offerEditId=null,offerImgData='',offerImgCleared=false;
+function showOfferPreview(src){const pv=document.getElementById('offerImgPreview');if(src){pv.src=src;pv.style.display='block';document.getElementById('offerImgClear').style.display='inline-block'}else{pv.removeAttribute('src');pv.style.display='none';document.getElementById('offerImgClear').style.display='none'}}
+function clearOfferForm(){offerEditId=null;offerImgData='';offerImgCleared=false;document.getElementById('offerTitle').value='';document.getElementById('offerDesc').value='';document.getElementById('offerPrice').value='';document.getElementById('offerImgFile').value='';showOfferPreview('');document.getElementById('offerSave').textContent='إضافة عرض'}
+function renderAdminOffers(){const box=document.getElementById('offerList');if(!box)return;box.innerHTML=OFFERS.length?OFFERS.map(o=>{const img=offerImg(o);return '<div class="offer-row"><div style="display:flex;gap:10px;align-items:center">'+(img?'<img class="offer-thumb" src="'+escOffer(img)+'" alt="">':'')+'<div><b>'+escOffer(o.title)+'</b><div style="font-size:13px;color:var(--muted)">'+(o.price==null?'بدون سعر':Number(o.price)+' جنيه')+'</div></div></div><div><button class="closeb" data-oedit="'+escOffer(o.id)+'">تعديل</button><button class="closeb" data-odel="'+escOffer(o.id)+'">حذف</button></div></div>'}).join(''):'<div style="font-size:14px;color:var(--muted);margin-top:8px">لا توجد عروض بعد.</div>';document.querySelectorAll('[data-oedit]').forEach(b=>b.onclick=()=>{const o=OFFERS.find(x=>x.id===b.dataset.oedit);if(!o)return;offerEditId=o.id;offerImgData='';offerImgCleared=false;document.getElementById('offerTitle').value=o.title;document.getElementById('offerDesc').value=o.desc||'';document.getElementById('offerPrice').value=o.price==null?'':o.price;document.getElementById('offerImgFile').value='';showOfferPreview(offerImg(o));document.getElementById('offerSave').textContent='حفظ العرض';document.getElementById('offerTitle').focus()});document.querySelectorAll('[data-odel]').forEach(b=>b.onclick=()=>{const o=OFFERS.find(x=>x.id===b.dataset.odel);if(!o||!confirm('حذف عرض: '+o.title+'؟'))return;if(o.imgKey)delete IMAGES[o.imgKey];OFFERS=OFFERS.filter(x=>x.id!==o.id);clearOfferForm();saveMenu();alert('تم حذف العرض')})}
+document.getElementById('offerImgClear').onclick=()=>{document.getElementById('offerImgFile').value='';offerImgData='';offerImgCleared=true;showOfferPreview('')};
+document.getElementById('offerImgFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const max=760;const sc=Math.min(1,max/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);offerImgData=cv.toDataURL('image/jpeg',.8);offerImgCleared=false;showOfferPreview(offerImgData)};im.onerror=()=>{URL.revokeObjectURL(url);alert('تعذر قراءة الصورة')};im.src=url});
+document.getElementById('offerNew').onclick=()=>clearOfferForm();
+document.getElementById('offerSave').onclick=()=>{const title=document.getElementById('offerTitle').value.trim();if(!title){alert('اكتب عنوان العرض');return}const pv=document.getElementById('offerPrice').value.trim();const price=pv===''?null:Number(pv);if(pv!==''&&(!isFinite(price)||price<0)){alert('سعر العرض غير صحيح');return}const id=offerEditId||('offer-'+Date.now().toString(36));const old=OFFERS.find(x=>x.id===id);let imgKey=old?old.imgKey||'':'',imgUrl=old?old.imgUrl||'':'';if(offerImgData){imgKey=offerImgKey(id);IMAGES[imgKey]=offerImgData;imgUrl=''}else if(offerImgCleared){if(imgKey)delete IMAGES[imgKey];imgKey='';imgUrl=''}const o={id,title,desc:document.getElementById('offerDesc').value.trim(),price,imgKey,imgUrl};if(old)OFFERS=OFFERS.map(x=>x.id===id?o:x);else OFFERS.unshift(o);clearOfferForm();saveMenu();alert('تم حفظ العرض')};
 function renderAdmin(){
+ renderAdminOffers();
  const sel=document.getElementById('adminCat');const cur=sel.value;
  sel.innerHTML=MENU.map((c,i)=>'<option value="'+i+'">'+c.cat+'</option>').join('');
  if(cur!=='')sel.value=cur;
@@ -413,7 +455,7 @@ document.getElementById('pinGo').onclick=async()=>{
 };
 document.getElementById('adminClose').onclick=()=>document.getElementById('adminDrawer').classList.remove('open');
 document.getElementById('adminScrim').onclick=()=>document.getElementById('adminDrawer').classList.remove('open');
-renderMenu();renderCartCount();loadOnline();
+renderOffers();renderMenu();renderCartCount();loadOnline();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 <script>
