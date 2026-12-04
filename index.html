@@ -127,7 +127,7 @@ main{padding:6px 16px 10px;max-width:760px;margin:0 auto}
   </section>
   <p class="note">الأسعار تُؤكَّد عند تأكيد الطلب على واتساب.</p>
   <button class="adminlink" id="openAdmin">لوحة التحكم</button>
-  <div id="shahino-vc">👁 عدد الزوار: <b id="shahino-vc-num">…</b></div>
+  <div id="shahino-vc">👁 عدد الزوار: <b id="shahino-vc-num">…</b> · 🧾 عدد الطلبات: <b id="shahino-oc-num">0</b></div>
 </main>
 <div class="bottombar">
   <a class="bbtn bcall" href="tel:+201280341984">📞 اتصال</a>
@@ -392,6 +392,7 @@ document.getElementById('sendWa').onclick=()=>{
  if(otype==='توصيل')msg+='\n📍 موقع العميل / العنوان: '+ad;
  if(nt)msg+='\nملاحظات: '+nt;
  msg+=allPriced?'\n\nبرجاء تأكيد موعد التجهيز. شكرًا 🙏':'\n\nبرجاء تأكيد السعر وموعد التجهيز. شكرًا 🙏';
+ try{window.shahinoRecordOrder&&window.shahinoRecordOrder()}catch(e){}
  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank');
 };
 function priceOf(k){const o=OFFERS.find(x=>x.title===k);if(o)return o.price==null?null:Number(o.price);for(const c of MENU)for(const it of c.items){if(keyOf(it,null)===k)return it.p||null;if(it.sizes&&it.sizes.some(s=>keyOf(it,s)===k))return it.p||null}return null}
@@ -461,16 +462,19 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <script>
 (function(){try{
  if(location.protocol!=='http:'&&location.protocol!=='https:')return;
- var KEY='shahino-apps-2026-al-juaidi',FLAG='shahino-vc-al-juaidi';
+ var KEY='shahino-apps-2026-al-juaidi',FLAG='shahino-vc-al-juaidi',OKEY=KEY+'-orders';
+ function setNum(id,v){var el=document.getElementById(id);if(el)el.textContent=Number(v||0).toLocaleString('en-US')}
  var seen=false;try{seen=localStorage.getItem(FLAG)==='1'}catch(e){}
  var url='https://countapi.mileshilliard.com/api/v1/'+(seen?'get/':'hit/')+KEY;
  fetch(url).then(function(r){return r.json()}).then(function(d){
   if(d&&typeof d.value==='number'){
    if(!seen){try{localStorage.setItem(FLAG,'1')}catch(e){}}
-   document.getElementById('shahino-vc-num').textContent=d.value.toLocaleString('en-US');
+   setNum('shahino-vc-num',d.value);
    document.getElementById('shahino-vc').style.display='block';
   }
  }).catch(function(){});
+ fetch('https://countapi.mileshilliard.com/api/v1/get/'+OKEY).then(function(r){return r.json()}).then(function(d){if(d&&typeof d.value==='number')setNum('shahino-oc-num',d.value)}).catch(function(){});
+ var orderBusy=false;window.shahinoRecordOrder=function(){if(orderBusy)return;orderBusy=true;fetch('https://countapi.mileshilliard.com/api/v1/hit/'+OKEY,{keepalive:true}).then(function(r){return r.json()}).then(function(d){if(d&&typeof d.value==='number')setNum('shahino-oc-num',d.value)}).catch(function(){}).finally(function(){setTimeout(function(){orderBusy=false},3000)})};
 }catch(e){}})();
 </script>
 </body>
